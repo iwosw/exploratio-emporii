@@ -1,6 +1,6 @@
-# Как я обращалась к М.Видео
+# М.Видео: доступ к каталогу и BFF API
 
-Файл фиксирует рабочую схему доступа к данным `mvideo.ru`, которую я использовала при подборе стиральных машин.
+Неофициальные рабочие заметки о доступе к данным `mvideo.ru`, собранные при подборе стиральных машин.
 
 ## Важное
 
@@ -8,12 +8,12 @@
 - После первого запроса с сохранением cookies часть BFF API стала отвечать JSON.
 - Регион в `personalData` определился как Москва: `regionId: 1`, `cityId: CityCZ_975`, `cityName: Москва`.
 - При частых запросах `product-details` сайт начал отдавать `403`/страницу ограничения автоматических запросов, поэтому запросы лучше делать медленно и пакетно.
-- Не сохраняю IP/ticket из страницы ограничения, чтобы не хранить лишние персональные/сессионные данные.
+- IP-адрес и ticket со страницы ограничения не сохраняются, чтобы не хранить лишние персональные или сессионные данные.
 
-## Cookie-Прогрев
+## Cookie-прогрев
 
 ```powershell
-$jar = "C:\Users\oivan\AppData\Local\Temp\opencode\mvideo-cookies.txt"
+$jar = Join-Path $env:TEMP "mvideo-cookies.txt"
 curl.exe -s -L --max-redirs 5 `
   -c "$jar" -b "$jar" `
   -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36" `
@@ -22,10 +22,10 @@ curl.exe -s -L --max-redirs 5 `
 
 После этого сайт вернул HTML SPA и установил cookies, с которыми BFF API начал работать.
 
-## Проверка Региона
+## Проверка региона
 
 ```powershell
-$jar = "C:\Users\oivan\AppData\Local\Temp\opencode\mvideo-cookies.txt"
+$jar = Join-Path $env:TEMP "mvideo-cookies.txt"
 curl.exe -s -c "$jar" -b "$jar" `
   -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36" `
   -H "Accept: application/json" `
@@ -45,12 +45,12 @@ curl.exe -s -c "$jar" -b "$jar" `
 }
 ```
 
-## Поиск Товаров
+## Поиск товаров
 
 Категория стиральных машин: `2447`.
 
 ```powershell
-$jar = "C:\Users\oivan\AppData\Local\Temp\opencode\mvideo-cookies.txt"
+$jar = Join-Path $env:TEMP "mvideo-cookies.txt"
 curl.exe -s -c "$jar" -b "$jar" `
   -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36" `
   -H "Accept: application/json" `
@@ -68,7 +68,7 @@ curl.exe -s -c "$jar" -b "$jar" `
 
 Ответ содержит массив `body.products` с productId.
 
-## Статусы Наличия
+## Статусы наличия
 
 Пакетный запрос:
 
@@ -99,7 +99,7 @@ curl.exe -s -c "$jar" -b "$jar" `
 - `basePrice` - базовая цена.
 - `salePrice` - цена со скидкой/акцией.
 
-## Детальная Карточка
+## Детальная карточка
 
 ```powershell
 curl.exe -s -c "$jar" -b "$jar" `
@@ -131,7 +131,7 @@ curl.exe -s -c "$jar" -b "$jar" `
 - `624976` - шум.
 - `30852724` - функция сушки.
 
-## URL Карточки
+## Ссылка на карточку
 
 Ссылка собиралась так:
 
@@ -145,6 +145,6 @@ https://www.mvideo.ru/products/{nameTranslit}-{productId}
 https://www.mvideo.ru/products/stiralnaya-mashina-uzkaya-haier-hw80-bp14979-20065087
 ```
 
-## Ограничение
+## Ограничения
 
 Не стоит быстро дергать много `product-details`: после серии запросов М.Видео начал отдавать `403`. Лучше сначала собрать `products`, `statuses`, `prices` пакетно, а детальные карточки открывать точечно с паузами.
